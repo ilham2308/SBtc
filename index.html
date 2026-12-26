@@ -291,70 +291,76 @@
         statusText.innerText = `Siklus ${jamMulai} selesai, C3 belum break C1/EMA.`;
       }
     }
-    // 3. ATURAN M15, M30, H1: Warna Bebas, Break Ekor Candle Sebelumnya
-    function evaluasiBreakEkorSebelumnya(tf, candles, emaArray) {
-      const statusText = document.getElementById(`status-${tf}`);
+    // 3. ATURAN M15: Warna Bebas, Break Ekor Candle Sebelumnya
+    function evaluasiPolaM15(candles, emaArray) {
+      const statusText = document.getElementById('status-m15');
       const len = candles.length;
       const cPrev = candles[len - 2];
       const cCurr = candles[len - 1];
       const emaSekarang = emaArray[len - 1];
 
-      document.getElementById(`ema-${tf}`).innerText = `EMA: ${emaSekarang.toFixed(2)}`;
+      document.getElementById('ema-m15').innerText = `EMA: ${emaSekarang.toFixed(2)}`;
 
-      if (stateTF[tf].siklus === cCurr.openTime) return;
-      stateTF[tf].siklus = cCurr.openTime;
+      if (stateTF.m15.siklus === cCurr.openTime) return;
+      stateTF.m15.siklus = cCurr.openTime;
 
       const jamCandle = new Date(cCurr.openTime).toTimeString().slice(0, 5);
-      const labelTF = tf.toUpperCase();
 
       if (cCurr.close > cPrev.high) {
-        nyalakanSinyalTF(tf, 'BUY', `BUY ${labelTF}! Candle ${jamCandle} break ekor atas`);
+        nyalakanSinyalTF('m15', 'BUY', `BUY M15! Candle ${jamCandle} break ekor atas`);
       } else if (cCurr.close < cPrev.low) {
-        nyalakanSinyalTF(tf, 'SELL', `SELL ${labelTF}! Candle ${jamCandle} break ekor bawah`);
+        nyalakanSinyalTF('m15', 'SELL', `SELL M15! Candle ${jamCandle} break ekor bawah`);
       } else {
         statusText.innerText = `Candle ${jamCandle} selesai, belum break ekor.`;
       }
     }
 
-    function evaluasiPolaM15(candles, emaArray) { evaluasiBreakEkorSebelumnya('m15', candles, emaArray); }
-    function evaluasiPolaM30(candles, emaArray) { evaluasiBreakEkorSebelumnya('m30', candles, emaArray); }
-    function evaluasiPolaH1(candles, emaArray) { evaluasiBreakEkorSebelumnya('h1', candles, emaArray); }
-
-    // 4. ATURAN KHUSUS H4: Tunggu Candle Berjalan Close -> Cek Break Ekor Candle Sebelumnya
-    function evaluasiPolaH4(candlesClosed, emaArray, candleBerjalan) {
-      const statusText = document.getElementById('status-h4');
+    // 4. ATURAN KHUSUS M30, H1, H4: Tunggu Candle Berjalan Close -> Cek Break Ekor Candle Sebelumnya
+    function evaluasiTungguCandleClose(tf, candlesClosed, emaArray, candleBerjalan) {
+      const statusText = document.getElementById(`status-${tf}`);
       const len = candlesClosed.length;
       const cPrev = candlesClosed[len - 2];
       const cJustClosed = candlesClosed[len - 1];
       const emaSekarang = emaArray[len - 1];
+      const labelTF = tf.toUpperCase();
 
-      document.getElementById('ema-h4').innerText = `EMA: ${emaSekarang.toFixed(2)}`;
+      document.getElementById(`ema-${tf}`).innerText = `EMA: ${emaSekarang.toFixed(2)}`;
 
       const jamBerjalan = new Date(candleBerjalan.openTime).toTimeString().slice(0, 5);
 
-      if (stateTF.h4.siklus === null) {
-        stateTF.h4.siklus = candleBerjalan.openTime;
-        statusText.innerText = `Pantau H4 (${jamBerjalan}) menunggu close...`;
+      if (stateTF[tf].siklus === null) {
+        stateTF[tf].siklus = candleBerjalan.openTime;
+        statusText.innerText = `Pantau ${labelTF} (${jamBerjalan}) menunggu close...`;
         return;
       }
 
-      if (stateTF.h4.siklus === candleBerjalan.openTime) {
-        if (!stateTF.h4.timer) {
-          statusText.innerText = `Pantau H4 (${jamBerjalan}) menunggu close...`;
+      if (stateTF[tf].siklus === candleBerjalan.openTime) {
+        if (!stateTF[tf].timer) {
+          statusText.innerText = `Pantau ${labelTF} (${jamBerjalan}) menunggu close...`;
         }
         return;
       }
 
-      stateTF.h4.siklus = candleBerjalan.openTime;
+      stateTF[tf].siklus = candleBerjalan.openTime;
       const jamClosed = new Date(cJustClosed.openTime).toTimeString().slice(0, 5);
 
       if (cJustClosed.close > cPrev.high) {
-        nyalakanSinyalTF('h4', 'BUY', `BUY H4! Candle ${jamClosed} close tembus ekor atas`);
+        nyalakanSinyalTF(tf, 'BUY', `BUY ${labelTF}! Candle ${jamClosed} close tembus ekor atas`);
       } else if (cJustClosed.close < cPrev.low) {
-        nyalakanSinyalTF('h4', 'SELL', `SELL H4! Candle ${jamClosed} close tembus ekor bawah`);
+        nyalakanSinyalTF(tf, 'SELL', `SELL ${labelTF}! Candle ${jamClosed} close tembus ekor bawah`);
       } else {
-        statusText.innerText = `H4 (${jamClosed}) close, tidak tembus ekor.`;
+        statusText.innerText = `${labelTF} (${jamClosed}) close, tidak tembus ekor.`;
       }
+    }
+
+    function evaluasiPolaM30(candlesClosed, emaArray, candleBerjalan) {
+      evaluasiTungguCandleClose('m30', candlesClosed, emaArray, candleBerjalan);
+    }
+    function evaluasiPolaH1(candlesClosed, emaArray, candleBerjalan) {
+      evaluasiTungguCandleClose('h1', candlesClosed, emaArray, candleBerjalan);
+    }
+    function evaluasiPolaH4(candlesClosed, emaArray, candleBerjalan) {
+      evaluasiTungguCandleClose('h4', candlesClosed, emaArray, candleBerjalan);
     }
 
     // Pengambil Data 6-Timeframe Gratis (1m, 5m, 15m, 30m, 1h, 4h)
