@@ -229,33 +229,80 @@
         statusText.innerText = `Scanner ${tf.toUpperCase()}: Sinyal selesai (1m). Standby...`;
       }, 60000);
     }
-    // 1. ATURAN M1: 5 Candle (Menit 00 - 05) + C5 Break Ekor C1 (Warna Bebas) + Searah EMA 20
+    // 1. ATURAN GABUNGAN M1:
+    //    - Aturan A (Siklus 5M): 5 Candle (00-05) + C5 Break Ekor C1 + Searah EMA 20
+    //    - Aturan B (Siklus 15M): 15 Candle (00-15) + C15 Break Ekor C14 (Warna Bebas)
     function evaluasiPolaM1(candles, emaArray) {
       const statusText = document.getElementById('status-m1');
       const len = candles.length;
-      const c1 = candles[len - 5], c5 = candles[len - 1];
-      const emaSekarang = emaArray[len - 1], emaSebelumnya = emaArray[len - 2];
+
+      // Variabel Aturan A (5 Candle)
+      const c1_5m = candles[len - 5];
+      const c5_5m = candles[len - 1];
+      const emaSekarang = emaArray[len - 1];
+      const emaSebelumnya = emaArray[len - 2];
+
+      // Variabel Aturan B (15 Candle)
+      const c1_15m = candles[len - 15];
+      const c14_15m = candles[len - 2];
+      const c15_15m = candles[len - 1];
 
       document.getElementById('ema-m1').innerText = `EMA: ${emaSekarang.toFixed(2)}`;
 
-      const waktuC1 = new Date(c1.openTime);
-      const menitC1 = waktuC1.getMinutes();
+      const waktu5m = new Date(c1_5m.openTime);
+      const menit5m = waktu5m.getMinutes();
 
-      if (menitC1 % 5 !== 0) {
-        if (!stateTF.m1.timer) statusText.innerText = `Menunggu siklus 5m (:${String(menitC1).padStart(2, '0')})`;
+      const waktu15m = new Date(c1_15m.openTime);
+      const menit15m = waktu15m.getMinutes();
+
+      const isSelesai5m = (menit5m % 5 === 0);
+      const isSelesai15m = (menit15m % 15 === 0);
+
+      // Jika belum menyentuh kelipatan 5m maupun 15m, tampilkan progres berjalan
+      if (!isSelesai5m && !isSelesai15m) {
+        const menitTerakhir = new Date(c15_15m.openTime).getMinutes();
+        const ke5m = (menitTerakhir % 5) + 1;
+        const ke15m = (menitTerakhir % 15) + 1;
+        if (!stateTF.m1.timer) {
+          statusText.innerText = `Pantau M1: C-${ke5m}/5 (5M) • C-${ke15m}/15 (15M)`;
+        }
         return;
       }
 
-      if (stateTF.m1.siklus === c1.openTime) return;
-      stateTF.m1.siklus = c1.openTime;
+      // Cegah evaluasi berulang pada candle penutup yang sama
+      if (stateTF.m1.siklus === c5_5m.openTime) return;
+      stateTF.m1.siklus = c5_5m.openTime;
 
-      const jamMulai = waktuC1.toTimeString().slice(0, 5);
-      if (c5.close > c1.high && c5.close > emaSekarang && emaSekarang > emaSebelumnya) {
-        nyalakanSinyalTF('m1', 'BUY', `BUY M1! Siklus ${jamMulai} break C1 & EMA 20`);
-      } else if (c5.close < c1.low && c5.close < emaSekarang && emaSekarang < emaSebelumnya) {
-        nyalakanSinyalTF('m1', 'SELL', `SELL M1! Siklus ${jamMulai} break C1 & EMA 20`);
+      let sinyalBuy = [];
+      let sinyalSell = [];
+
+      // Cek Aturan A: Siklus 5M (C5 break C1 + EMA 20)
+      if (isSelesai5m) {
+        const jam5m = waktu5m.toTimeString().slice(0, 5);
+        if (c5_5m.close > c1_5m.high && c5_5m.close > emaSekarang && emaSekarang > emaSebelumnya) {
+          sinyalBuy.push(`5M(${jam5m}) break C1+EMA`);
+        } else if (c5_5m.close < c1_5m.low && c5_5m.close < emaSekarang && emaSekarang < emaSebelumnya) {
+          sinyalSell.push(`5M(${jam5m}) break C1+EMA`);
+        }
+      }
+
+      // Cek Aturan B: Siklus 15M (C15 break ekor C14)
+      if (isSelesai15m) {
+        const jam15m = waktu15m.toTimeString().slice(0, 5);
+        if (c15_15m.close > c14_15m.high) {
+          sinyalBuy.push(`15M(${jam15m}) C15 break C14`);
+        } else if (c15_15m.close < c14_15m.low) {
+          sinyalSell.push(`15M(${jam15m}) C15 break C14`);
+        }
+      }
+
+      if (sinyalBuy.length > 0) {
+        nyalakanSinyalTF('m1', 'BUY', `BUY M1! ${sinyalBuy.join(' & ')}`);
+      } else if (sinyalSell.length > 0) {
+        nyalakanSinyalTF('m1', 'SELL', `SELL M1! ${sinyalSell.join(' & ')}`);
       } else {
-        statusText.innerText = `Siklus ${jamMulai} selesai, belum break C1/EMA.`;
+        const jamTutup = new Date(c5_5m.openTime).toTimeString().slice(0, 5);
+        statusText.innerText = `Siklus M1 (${jamTutup}) selesai, belum ada breakout.`;
       }
     }
 
