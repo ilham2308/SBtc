@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>XAU/USD OANDA 6-TF Grid Terminal (M1 - H4)</title>
+  <title>BTC/USD BINANCE 6-TF Grid Terminal (M1 - H4)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background-color: #000000; color: #e0e0e0; padding-bottom: 30px; }
     .header { position: sticky; top: 0; z-index: 1000; background-color: #0a0a0a; border-bottom: 1px solid #222; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; }
-    .title-area h1 { font-size: 15px; font-weight: 700; color: #ffd700; letter-spacing: 0.5px; }
+    .title-area h1 { font-size: 15px; font-weight: 700; color: #f7931a; letter-spacing: 0.5px; }
     .clock-status { font-size: 11px; color: #888; margin-top: 2px; }
     .btn { padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: 700; border: 1px solid #333; background-color: #181818; color: #666; cursor: pointer; text-transform: uppercase; }
     .btn-sw { background-color: #222; color: #bbb; border-color: #444; padding: 7px 14px; font-size: 12px; }
@@ -35,7 +35,7 @@
 
   <div class="header">
     <div class="title-area">
-      <h1>XAU/USD OANDA (6-TF GRID)</h1>
+      <h1>BTC/USD BINANCE (6-TF GRID)</h1>
       <div class="clock-status" id="live-clock">Memuat waktu...</div>
     </div>
     <button id="btn-sw" class="btn btn-sw" onclick="tesSemuaNotifikasi()">TES SW</button>
@@ -56,9 +56,9 @@
     </div>
 
     <!-- 2. M5 -->
-    <div class="chart-section" style="border-color: #332b00;">
+    <div class="chart-section" style="border-color: #3d2400;">
       <div class="chart-header">
-        <span class="chart-title" style="color: #ffd700;">M5 • EMA 20</span>
+        <span class="chart-title" style="color: #f7931a;">M5 • EMA 20</span>
         <div class="tf-buttons">
           <button id="btn-buy-m5" class="btn">BUY</button>
           <button id="btn-sell-m5" class="btn">SELL</button>
@@ -127,7 +127,7 @@
       skripTV.onload = function () {
         const buatChart = (id, tf) => {
           new TradingView.widget({
-            "autosize": true, "symbol": "OANDA:XAUUSD", "interval": tf,
+            "autosize": true, "symbol": "BINANCE:BTCUSDT", "interval": tf,
             "timezone": "Asia/Jakarta", "theme": "dark", "style": "1", "locale": "id",
             "toolbar_bg": "#000000", "enable_publishing": false, "hide_top_toolbar": true,
             "hide_legend": true, "save_image": false, "container_id": id,
@@ -324,7 +324,7 @@
     // Pengambil Data 6-Timeframe Gratis (1m, 5m, 15m, 30m, 1h, 4h)
     async function ambilDataTF(intervalStr, callbackEvaluasi) {
       try {
-        const apiUrl = ["https://api.", "binance", `.com/api/v3/klines?symbol=PAXGUSDT&interval=${intervalStr}&limit=60`].join("");
+        const apiUrl = ["https://api.", "binance", `.com/api/v3/klines?symbol=BTCUSDT&interval=${intervalStr}&limit=60`].join("");
         const response = await fetch(apiUrl);
         const rawData = await response.json();
         const semuaCandle = rawData.map(item => ({
