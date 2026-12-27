@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>BTC/USD BINANCE 6-TF Trend Chaser (M15 Focus)</title>
+  <title>BTC/USD BINANCE 6-TF Trend Chaser + Auto Entry</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background-color: #000000; color: #e0e0e0; padding-bottom: 30px; }
@@ -14,6 +14,18 @@
     .trend-bull { background-color: #002b11; border-color: #00c853; color: #69f0ae; box-shadow: 0 0 10px rgba(0, 200, 83, 0.25); }
     .trend-bear { background-color: #2b0008; border-color: #ff1744; color: #ff8a80; box-shadow: 0 0 10px rgba(255, 23, 68, 0.25); }
     .trend-wait { background-color: #261a00; border-color: #ffab00; color: #ffd740; }
+
+    /* Kotak Sinyal Entry Otomatis */
+    .entry-box { margin: 10px 10px 0 10px; padding: 12px 14px; border-radius: 8px; background-color: #111; border: 1px solid #2a2a2a; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .entry-box.active-buy { background: linear-gradient(90deg, #002910 0%, #0d1a12 100%); border-color: #00c853; box-shadow: 0 0 15px rgba(0, 200, 83, 0.2); }
+    .entry-box.active-sell { background: linear-gradient(90deg, #2e0009 0%, #1a0d10 100%); border-color: #ff1744; box-shadow: 0 0 15px rgba(255, 23, 68, 0.2); }
+    .entry-title { font-size: 12px; font-weight: 800; letter-spacing: 0.5px; }
+    .entry-sub { font-size: 11px; color: #aaa; margin-top: 2px; }
+    .entry-levels { display: flex; gap: 14px; flex-wrap: wrap; }
+    .level-item { background-color: rgba(0,0,0,0.6); padding: 6px 10px; border-radius: 6px; border: 1px solid #222; }
+    .level-label { font-size: 9px; color: #888; text-transform: uppercase; font-weight: 700; }
+    .level-val { font-size: 13px; font-weight: 800; margin-top: 1px; font-family: monospace; }
+
     .btn { padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: 700; border: 1px solid #333; background-color: #181818; color: #666; cursor: pointer; text-transform: uppercase; }
     .btn-sw { background-color: #222; color: #bbb; border-color: #444; padding: 7px 12px; font-size: 11px; }
     @keyframes kedipBuy {
@@ -43,6 +55,28 @@
     </div>
     <div id="m15-master-banner" class="trend-banner">M15 BIAS: ANALISA...</div>
     <button id="btn-sw" class="btn btn-sw" onclick="tesSemuaNotifikasi()">TES ALARM</button>
+  </div>
+
+  <!-- PANEL TANDA ENTRY OTOMATIS -->
+  <div id="panel-entry" class="entry-box">
+    <div>
+      <div id="entry-headline" class="entry-title" style="color: #888;">MENUNGGU SETUP ENTRY (M15 + M5/M1)...</div>
+      <div id="entry-desc" class="entry-sub">Tanda Entry, Stop Loss, dan Take Profit akan muncul otomatis saat sinyal valid.</div>
+    </div>
+    <div class="entry-levels">
+      <div class="level-item">
+        <div class="level-label">Tanda Entry</div>
+        <div id="val-entry" class="level-val" style="color: #fff;">-</div>
+      </div>
+      <div class="level-item">
+        <div class="level-label">Stop Loss (Ekor)</div>
+        <div id="val-sl" class="level-val" style="color: #ff5252;">-</div>
+      </div>
+      <div class="level-item">
+        <div class="level-label">Take Profit (1:2)</div>
+        <div id="val-tp" class="level-val" style="color: #69f0ae;">-</div>
+      </div>
+    </div>
   </div>
 
   <div class="grid-container">
@@ -183,6 +217,7 @@
         document.getElementById(`btn-buy-${tf}`).classList.add('btn-buy-aktif');
         document.getElementById(`btn-sell-${tf}`).classList.add('btn-sell-aktif');
       });
+      tampilkanTandaEntry('BUY', 'M1 (TES)', 95000.00, 94850.00, 'Simulasi Tanda Entry Aktif');
       bunyikanBeep(950, 300);
       setTimeout(() => {
         tfs.forEach(tf => {
@@ -190,6 +225,43 @@
           document.getElementById(`btn-sell-${tf}`).classList.remove('btn-sell-aktif');
         });
       }, 3000);
+    }
+
+    // FUNGSI TAMPILKAN TANDA ENTRY, SL, & TP (1:2)
+    function tampilkanTandaEntry(arah, sumberTF, hargaEntry, batasEkorSL, keterangan) {
+      const panel = document.getElementById('panel-entry');
+      const headline = document.getElementById('entry-headline');
+      const desc = document.getElementById('entry-desc');
+      const valEntry = document.getElementById('val-entry');
+      const valSL = document.getElementById('val-sl');
+      const valTP = document.getElementById('val-tp');
+
+      const jamSekarang = new Date().toTimeString().slice(0, 5);
+      let slFinal = batasEkorSL;
+      let tpFinal = hargaEntry;
+
+      if (arah === 'BUY') {
+        slFinal = batasEkorSL - 15; // Buffer aman $15 di bawah ekor terendah
+        const jarakRisk = Math.max(hargaEntry - slFinal, 30);
+        tpFinal = hargaEntry + (jarakRisk * 2);
+
+        panel.className = 'entry-box active-buy';
+        headline.style.color = '#69f0ae';
+        headline.innerText = `🚀 SINYAL EKSEKUSI BUY (${sumberTF}) • JAM ${jamSekarang} WIB`;
+      } else {
+        slFinal = batasEkorSL + 15; // Buffer aman $15 di atas ekor tertinggi
+        const jarakRisk = Math.max(slFinal - hargaEntry, 30);
+        tpFinal = hargaEntry - (jarakRisk * 2);
+
+        panel.className = 'entry-box active-sell';
+        headline.style.color = '#ff8a80';
+        headline.innerText = `🔻 SINYAL EKSEKUSI SELL (${sumberTF}) • JAM ${jamSekarang} WIB`;
+      }
+
+      desc.innerText = `${keterangan} | Searah Trend M15 (${masterBiasM15})`;
+      valEntry.innerText = hargaEntry.toFixed(2);
+      valSL.innerText = slFinal.toFixed(2);
+      valTP.innerText = tpFinal.toFixed(2);
     }
 
     function hitungEMA(dataClose, periode = 20) {
@@ -288,7 +360,7 @@
         statusText.innerText = `M15 (${jamCandle}) close • Bias Aktif: ${masterBiasM15}`;
       }
     }
-    // 2. KONFIRMASI M5 (Hanya searah M15)
+    // 2. KONFIRMASI M5 + TANDA ENTRY OTOMATIS
     function evaluasiPolaM5(candles, emaArray) {
       const statusText = document.getElementById('status-m5');
       const len = candles.length;
@@ -306,15 +378,21 @@
       const isHijau = cCurr.close > cCurr.open;
       const isMerah = cCurr.close < cCurr.open;
 
+      // Ambil ekor terendah & tertinggi dari 3 candle terakhir untuk patokan SL
+      const swingLow = Math.min(candles[len - 3].low, cPrev.low, cCurr.low);
+      const swingHigh = Math.max(candles[len - 3].high, cPrev.high, cCurr.high);
+
       if (masterBiasM15 === 'BULLISH') {
         if (isHijau && cCurr.close > cPrev.high && cCurr.close > emaSekarang && emaSekarang > emaSebelumnya) {
           nyalakanSinyalTF('m5', 'BUY', `BUY M5 (${jamM5})! Searah M15 Bullish`);
+          tampilkanTandaEntry('BUY', 'M5 KONFIRMASI', cCurr.close, swingLow, 'Candle M5 Hijau Break Ekor Atas + EMA20');
         } else if (!stateTF.m5.timer) {
           statusText.innerText = `M5 (${jamM5}): Filter BUY M15 aktif, tunggu break atas...`;
         }
       } else if (masterBiasM15 === 'BEARISH') {
         if (isMerah && cCurr.close < cPrev.low && cCurr.close < emaSekarang && emaSekarang < emaSebelumnya) {
           nyalakanSinyalTF('m5', 'SELL', `SELL M5 (${jamM5})! Searah M15 Bearish`);
+          tampilkanTandaEntry('SELL', 'M5 KONFIRMASI', cCurr.close, swingHigh, 'Candle M5 Merah Break Ekor Bawah + EMA20');
         } else if (!stateTF.m5.timer) {
           statusText.innerText = `M5 (${jamM5}): Filter SELL M15 aktif, tunggu break bawah...`;
         }
@@ -323,7 +401,7 @@
       }
     }
 
-    // 3. TRIGGER ENTRY M1 (Hanya searah M15)
+    // 3. TRIGGER ENTRY M1 + TANDA ENTRY PRESISI
     function evaluasiPolaM1(candles, emaArray) {
       const statusText = document.getElementById('status-m1');
       const len = candles.length;
@@ -342,13 +420,18 @@
       const menit5m = new Date(c1_5m.openTime).getMinutes();
       const isSelesai5m = (menit5m % 5 === 0);
 
+      // Ekor terendah & tertinggi dari 5 candle M1 terakhir untuk patokan SL ketat
+      const swingLowM1 = Math.min(...candles.slice(len - 5).map(c => c.low));
+      const swingHighM1 = Math.max(...candles.slice(len - 5).map(c => c.high));
+
       if (masterBiasM15 === 'BULLISH') {
         const break5m = isSelesai5m && (cCurr.close > c1_5m.high);
         const breakMomentum = (cCurr.close > cPrev.high) && (cCurr.close > cCurr.open);
 
         if ((break5m || breakMomentum) && cCurr.close > emaSekarang && emaSekarang > emaSebelumnya) {
-          const info = break5m ? 'C5 Break C1 (5M)' : 'Break Ekor Atas';
+          const info = break5m ? 'C5 Break C1 (5M)' : 'Break Ekor Atas M1';
           nyalakanSinyalTF('m1', 'BUY', `BUY M1 (${jamM1})! ${info} [Follow M15]`);
+          tampilkanTandaEntry('BUY', 'M1 TRIGGER', cCurr.close, swingLowM1, info);
         } else if (!stateTF.m1.timer) {
           statusText.innerText = `M1 (${jamM1}): Siap Trigger BUY searah M15...`;
         }
@@ -357,8 +440,9 @@
         const breakMomentum = (cCurr.close < cPrev.low) && (cCurr.close < cCurr.open);
 
         if ((break5m || breakMomentum) && cCurr.close < emaSekarang && emaSekarang < emaSebelumnya) {
-          const info = break5m ? 'C5 Break C1 (5M)' : 'Break Ekor Bawah';
+          const info = break5m ? 'C5 Break C1 (5M)' : 'Break Ekor Bawah M1';
           nyalakanSinyalTF('m1', 'SELL', `SELL M1 (${jamM1})! ${info} [Follow M15]`);
+          tampilkanTandaEntry('SELL', 'M1 TRIGGER', cCurr.close, swingHighM1, info);
         } else if (!stateTF.m1.timer) {
           statusText.innerText = `M1 (${jamM1}): Siap Trigger SELL searah M15...`;
         }
