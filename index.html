@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>BTC/USD BINANCE 6-TF Trend Chaser + Auto Entry</title>
+  <title>BTC/USD BINANCE 6-TF Trend Chaser + Anti-Trap</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background-color: #000000; color: #e0e0e0; padding-bottom: 30px; }
@@ -191,7 +191,7 @@
 
     function updateJam() {
       const now = new Date();
-      document.getElementById('live-clock').innerText = `WIB ${now.toLocaleTimeString('id-ID', { hour12: false })} • Mode: Follow Trend M15`;
+      document.getElementById('live-clock').innerText = `WIB ${now.toLocaleTimeString('id-ID', { hour12: false })} • Mode: Follow Trend M15 + Anti-Trap`;
     }
     setInterval(updateJam, 1000);
     updateJam();
@@ -227,7 +227,6 @@
       }, 3000);
     }
 
-    // FUNGSI TAMPILKAN TANDA ENTRY, SL, & TP (1:2)
     function tampilkanTandaEntry(arah, sumberTF, hargaEntry, batasEkorSL, keterangan) {
       const panel = document.getElementById('panel-entry');
       const headline = document.getElementById('entry-headline');
@@ -241,7 +240,7 @@
       let tpFinal = hargaEntry;
 
       if (arah === 'BUY') {
-        slFinal = batasEkorSL - 15; // Buffer aman $15 di bawah ekor terendah
+        slFinal = batasEkorSL - 15;
         const jarakRisk = Math.max(hargaEntry - slFinal, 30);
         tpFinal = hargaEntry + (jarakRisk * 2);
 
@@ -249,7 +248,7 @@
         headline.style.color = '#69f0ae';
         headline.innerText = `🚀 SINYAL EKSEKUSI BUY (${sumberTF}) • JAM ${jamSekarang} WIB`;
       } else {
-        slFinal = batasEkorSL + 15; // Buffer aman $15 di atas ekor tertinggi
+        slFinal = batasEkorSL + 15;
         const jarakRisk = Math.max(slFinal - hargaEntry, 30);
         tpFinal = hargaEntry - (jarakRisk * 2);
 
@@ -273,7 +272,9 @@
       return emaArray;
     }
 
+    // GLOBAL MASTER STATE M15 (Termasuk status break ekor M15 terakhir)
     let masterBiasM15 = 'NETRAL';
+    let lastM15Break = 'NONE'; // 'UP', 'DOWN', atau 'NONE'
 
     const stateTF = {
       m1: { siklus: null, timer: null }, m5: { siklus: null, timer: null },
@@ -321,7 +322,25 @@
       document.getElementById('ema-m15').innerText = `EMA: ${emaSekarang.toFixed(2)}`;
       const isInsideBar = (cCurr.high <= cPrev.high && cCurr.low >= cPrev.low);
 
-      if (cCurr.close > emaSekarang && emaSekarang > emaSebelumnya && !isInsideBar) {
+      // Catat apakah candle M15 terakhir menembus ekor atas atau ekor bawah M15 sebelumnya
+      if (cCurr.close > cPrev.high) {
+        lastM15Break = 'UP';
+      } else if (cCurr.close < cPrev.low) {
+        lastM15Break = 'DOWN';
+      } else {
+        lastM15Break = 'NONE';
+      }
+
+      // Jika M15 baru saja break ekor berlawanan dari EMA, ikuti momentum break M15 terbaru
+      if (lastM15Break === 'DOWN' && cCurr.close < cCurr.open) {
+        masterBiasM15 = 'BEARISH';
+        banner.className = 'trend-banner trend-bear';
+        banner.innerText = 'M15 BREAK BAWAH: BEARISH (KEJAR SELL)';
+      } else if (lastM15Break === 'UP' && cCurr.close > cCurr.open) {
+        masterBiasM15 = 'BULLISH';
+        banner.className = 'trend-banner trend-bull';
+        banner.innerText = 'M15 BREAK ATAS: BULLISH (KEJAR BUY)';
+      } else if (cCurr.close > emaSekarang && emaSekarang > emaSebelumnya && !isInsideBar) {
         masterBiasM15 = 'BULLISH';
         banner.className = 'trend-banner trend-bull';
         banner.innerText = 'M15 TREND: BULLISH (KEJAR BUY)';
@@ -350,10 +369,10 @@
 
       const jamCandle = new Date(cCurr.openTime).toTimeString().slice(0, 5);
 
-      if (cCurr.close > cPrev.high && cCurr.close > emaSekarang && emaSekarang > emaSebelumnya) {
-        nyalakanSinyalTF('m15', 'BUY', `BUY M15! (${jamCandle}) Break Ekor Atas + EMA20`);
-      } else if (cCurr.close < cPrev.low && cCurr.close < emaSekarang && emaSekarang < emaSebelumnya) {
-        nyalakanSinyalTF('m15', 'SELL', `SELL M15! (${jamCandle}) Break Ekor Bawah + EMA20`);
+      if (lastM15Break === 'UP') {
+        nyalakanSinyalTF('m15', 'BUY', `BUY M15! (${jamCandle}) Break Ekor Atas`);
+      } else if (lastM15Break === 'DOWN') {
+        nyalakanSinyalTF('m15', 'SELL', `SELL M15! (${jamCandle}) Break Ekor Bawah`);
       } else if (isInsideBar) {
         statusText.innerText = `M15 (${jamCandle}) Inside Bar • Bias: ${masterBiasM15}`;
       } else {
@@ -378,7 +397,6 @@
       const isHijau = cCurr.close > cCurr.open;
       const isMerah = cCurr.close < cCurr.open;
 
-      // Ambil ekor terendah & tertinggi dari 3 candle terakhir untuk patokan SL
       const swingLow = Math.min(candles[len - 3].low, cPrev.low, cCurr.low);
       const swingHigh = Math.max(candles[len - 3].high, cPrev.high, cCurr.high);
 
@@ -420,7 +438,6 @@
       const menit5m = new Date(c1_5m.openTime).getMinutes();
       const isSelesai5m = (menit5m % 5 === 0);
 
-      // Ekor terendah & tertinggi dari 5 candle M1 terakhir untuk patokan SL ketat
       const swingLowM1 = Math.min(...candles.slice(len - 5).map(c => c.low));
       const swingHighM1 = Math.max(...candles.slice(len - 5).map(c => c.high));
 
@@ -451,7 +468,7 @@
       }
     }
 
-    // 4. ATURAN M30, H1, H4
+    // 4. ATURAN M30, H1, H4 + FILTER ANTI-TRAP (BLOKIR JIKA BENTROK DENGAN BREAK M15)
     function evaluasiTungguCandleClose(tf, candlesClosed, emaArray, candleBerjalan) {
       const statusText = document.getElementById(`status-${tf}`);
       const len = candlesClosed.length;
@@ -480,9 +497,19 @@
       const jamClosed = new Date(cJustClosed.openTime).toTimeString().slice(0, 5);
 
       if (cJustClosed.close > cPrev.high) {
-        nyalakanSinyalTF(tf, 'BUY', `BUY ${labelTF}! Candle ${jamClosed} close tembus ekor atas`);
+        // Cek apakah M15 justru break bawah atau berbalik bearish (Bull Trap)
+        if (lastM15Break === 'DOWN' || masterBiasM15 === 'BEARISH') {
+          statusText.innerText = `⚠️ BULL TRAP ${labelTF} (${jamClosed})! Break atas ditolak M15 Bearish`;
+        } else {
+          nyalakanSinyalTF(tf, 'BUY', `BUY ${labelTF}! (${jamClosed}) Tembus atas [Valid M15]`);
+        }
       } else if (cJustClosed.close < cPrev.low) {
-        nyalakanSinyalTF(tf, 'SELL', `SELL ${labelTF}! Candle ${jamClosed} close tembus ekor bawah`);
+        // Cek apakah M15 justru break atas atau berbalik bullish (Bear Trap)
+        if (lastM15Break === 'UP' || masterBiasM15 === 'BULLISH') {
+          statusText.innerText = `⚠️ BEAR TRAP ${labelTF} (${jamClosed})! Break bawah ditolak M15 Bullish`;
+        } else {
+          nyalakanSinyalTF(tf, 'SELL', `SELL ${labelTF}! (${jamClosed}) Tembus bawah [Valid M15]`);
+        }
       } else {
         statusText.innerText = `${labelTF} (${jamClosed}) close, tidak tembus ekor.`;
       }
