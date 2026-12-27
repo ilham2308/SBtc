@@ -3,29 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>BTC/USD BINANCE 6-TF Trend Chaser + Anti-Trap</title>
+  <title>BTC/USD BINANCE 6-TF Trend Chaser + Anti-Sideways</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background-color: #000000; color: #e0e0e0; padding-bottom: 30px; }
     .header { position: sticky; top: 0; z-index: 1000; background-color: #0a0a0a; border-bottom: 1px solid #222; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .title-area h1 { font-size: 14px; font-weight: 700; color: #f7931a; letter-spacing: 0.5px; }
     .clock-status { font-size: 11px; color: #888; margin-top: 2px; }
-    .trend-banner { padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; background-color: #181818; border: 1px solid #333; color: #aaa; text-transform: uppercase; }
+    .banner-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .trend-banner { padding: 6px 11px; border-radius: 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.4px; background-color: #181818; border: 1px solid #333; color: #aaa; text-transform: uppercase; }
     .trend-bull { background-color: #002b11; border-color: #00c853; color: #69f0ae; box-shadow: 0 0 10px rgba(0, 200, 83, 0.25); }
     .trend-bear { background-color: #2b0008; border-color: #ff1744; color: #ff8a80; box-shadow: 0 0 10px rgba(255, 23, 68, 0.25); }
     .trend-wait { background-color: #261a00; border-color: #ffab00; color: #ffd740; }
-
-    /* Kotak Sinyal Entry Otomatis */
+    .trend-stop { background-color: #330000; border-color: #ff3d00; color: #ff9e80; box-shadow: 0 0 10px rgba(255, 61, 0, 0.3); }
     .entry-box { margin: 10px 10px 0 10px; padding: 12px 14px; border-radius: 8px; background-color: #111; border: 1px solid #2a2a2a; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
     .entry-box.active-buy { background: linear-gradient(90deg, #002910 0%, #0d1a12 100%); border-color: #00c853; box-shadow: 0 0 15px rgba(0, 200, 83, 0.2); }
     .entry-box.active-sell { background: linear-gradient(90deg, #2e0009 0%, #1a0d10 100%); border-color: #ff1744; box-shadow: 0 0 15px rgba(255, 23, 68, 0.2); }
+    .entry-box.locked-sideways { background: linear-gradient(90deg, #291500 0%, #17110a 100%); border-color: #ff9100; }
     .entry-title { font-size: 12px; font-weight: 800; letter-spacing: 0.5px; }
     .entry-sub { font-size: 11px; color: #aaa; margin-top: 2px; }
     .entry-levels { display: flex; gap: 14px; flex-wrap: wrap; }
     .level-item { background-color: rgba(0,0,0,0.6); padding: 6px 10px; border-radius: 6px; border: 1px solid #222; }
     .level-label { font-size: 9px; color: #888; text-transform: uppercase; font-weight: 700; }
     .level-val { font-size: 13px; font-weight: 800; margin-top: 1px; font-family: monospace; }
-
     .btn { padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: 700; border: 1px solid #333; background-color: #181818; color: #666; cursor: pointer; text-transform: uppercase; }
     .btn-sw { background-color: #222; color: #bbb; border-color: #444; padding: 7px 12px; font-size: 11px; }
     @keyframes kedipBuy {
@@ -53,15 +53,17 @@
       <h1>BTC/USD M15 TREND CHASER</h1>
       <div class="clock-status" id="live-clock">Memuat waktu...</div>
     </div>
-    <div id="m15-master-banner" class="trend-banner">M15 BIAS: ANALISA...</div>
+    <div class="banner-group">
+      <div id="htf-sideways-banner" class="trend-banner">RADAR HTF: CEK...</div>
+      <div id="m15-master-banner" class="trend-banner">M15 BIAS: ANALISA...</div>
+    </div>
     <button id="btn-sw" class="btn btn-sw" onclick="tesSemuaNotifikasi()">TES ALARM</button>
   </div>
 
-  <!-- PANEL TANDA ENTRY OTOMATIS -->
   <div id="panel-entry" class="entry-box">
     <div>
       <div id="entry-headline" class="entry-title" style="color: #888;">MENUNGGU SETUP ENTRY (M15 + M5/M1)...</div>
-      <div id="entry-desc" class="entry-sub">Tanda Entry, Stop Loss, dan Take Profit akan muncul otomatis saat sinyal valid.</div>
+      <div id="entry-desc" class="entry-sub">Tanda Entry, Stop Loss, dan Take Profit akan muncul otomatis saat tren valid.</div>
     </div>
     <div class="entry-levels">
       <div class="level-item">
@@ -80,7 +82,6 @@
   </div>
 
   <div class="grid-container">
-    <!-- 1. M15 (KOMPAS UTAMA) -->
     <div class="chart-section" style="border-color: #f7931a;">
       <div class="chart-header">
         <span class="chart-title" style="color: #f7931a;">★ M15 (KOMPAS TREN) • EMA 20</span>
@@ -93,7 +94,6 @@
       <div id="tv_chart_m15" class="tv-container"></div>
     </div>
 
-    <!-- 2. M5 (KONFIRMASI) -->
     <div class="chart-section" style="border-color: #3d2400;">
       <div class="chart-header">
         <span class="chart-title" style="color: #ffb74d;">M5 (KONFIRMASI) • EMA 20</span>
@@ -106,7 +106,6 @@
       <div id="tv_chart_m5" class="tv-container"></div>
     </div>
 
-    <!-- 3. M1 (TRIGGER ENTRY) -->
     <div class="chart-section">
       <div class="chart-header">
         <span class="chart-title">M1 (TRIGGER ENTRY) • EMA 20</span>
@@ -119,7 +118,6 @@
       <div id="tv_chart_m1" class="tv-container"></div>
     </div>
 
-    <!-- 4. M30 -->
     <div class="chart-section">
       <div class="chart-header">
         <span class="chart-title">M30 • EMA 20</span>
@@ -132,7 +130,6 @@
       <div id="tv_chart_m30" class="tv-container"></div>
     </div>
 
-    <!-- 5. H1 -->
     <div class="chart-section">
       <div class="chart-header">
         <span class="chart-title">H1 • EMA 20</span>
@@ -145,7 +142,6 @@
       <div id="tv_chart_h1" class="tv-container"></div>
     </div>
 
-    <!-- 6. H4 -->
     <div class="chart-section">
       <div class="chart-header">
         <span class="chart-title">H4 • EMA 20</span>
@@ -191,7 +187,7 @@
 
     function updateJam() {
       const now = new Date();
-      document.getElementById('live-clock').innerText = `WIB ${now.toLocaleTimeString('id-ID', { hour12: false })} • Mode: Follow Trend M15 + Anti-Trap`;
+      document.getElementById('live-clock').innerText = `WIB ${now.toLocaleTimeString('id-ID', { hour12: false })} • Mode: M15 Trend + Anti-Sideways`;
     }
     setInterval(updateJam, 1000);
     updateJam();
@@ -262,7 +258,6 @@
       valSL.innerText = slFinal.toFixed(2);
       valTP.innerText = tpFinal.toFixed(2);
     }
-
     function hitungEMA(dataClose, periode = 20) {
       const k = 2 / (periode + 1);
       let emaArray = [dataClose[0]];
@@ -272,9 +267,52 @@
       return emaArray;
     }
 
-    // GLOBAL MASTER STATE M15 (Termasuk status break ekor M15 terakhir)
     let masterBiasM15 = 'NETRAL';
-    let lastM15Break = 'NONE'; // 'UP', 'DOWN', atau 'NONE'
+    let lastM15Break = 'NONE';
+    const statusSidewaysHTF = { m30: false, h1: false, h4: false };
+    let isMarketSideways = false;
+
+    function deteksiSidewaysTF(tf, candles, emaArray) {
+      const len = candles.length;
+      const emaNow = emaArray[len - 1];
+      const ema4Lalu = emaArray[len - 5];
+      
+      const kemiringanPersen = Math.abs((emaNow - ema4Lalu) / ema4Lalu) * 100;
+      const ambangDatar = (tf === 'm30') ? 0.08 : (tf === 'h1' ? 0.12 : 0.20);
+      const isEmaDatar = kemiringanPersen < ambangDatar;
+
+      let posisiAtas = 0;
+      let posisiBawah = 0;
+      for (let i = len - 4; i < len; i++) {
+        if (candles[i].close > emaArray[i]) posisiAtas++;
+        else posisiBawah++;
+      }
+      const isHargaBolakBalik = (posisiAtas >= 1 && posisiBawah >= 1);
+
+      statusSidewaysHTF[tf] = (isEmaDatar || isHargaBolakBalik);
+      updateBannerSidewaysHTF();
+    }
+
+    function updateBannerSidewaysHTF() {
+      const htfBanner = document.getElementById('htf-sideways-banner');
+      const daftarSideways = [];
+      if (statusSidewaysHTF.m30) daftarSideways.push('M30');
+      if (statusSidewaysHTF.h1) daftarSideways.push('H1');
+      if (statusSidewaysHTF.h4) daftarSideways.push('H4');
+
+      isMarketSideways = (daftarSideways.length >= 2);
+
+      if (daftarSideways.length === 0) {
+        htfBanner.className = 'trend-banner trend-bull';
+        htfBanner.innerText = 'HTF (M30/H1/H4): TRENDING AMAN';
+      } else if (isMarketSideways) {
+        htfBanner.className = 'trend-banner trend-stop';
+        htfBanner.innerText = `⛔ SIDEWAYS: ${daftarSideways.join(' + ')} (KUNCI ENTRY)`;
+      } else {
+        htfBanner.className = 'trend-banner trend-wait';
+        htfBanner.innerText = `⚠️ WASPADA: ${daftarSideways[0]} SIDEWAYS`;
+      }
+    }
 
     const stateTF = {
       m1: { siklus: null, timer: null }, m5: { siklus: null, timer: null },
@@ -308,11 +346,14 @@
         statusText.innerText = `Scanner ${tf.toUpperCase()}: Standby (${masterBiasM15})...`;
       }, 60000);
     }
-
     // 1. KOMPAS UTAMA M15
     function evaluasiPolaM15(candles, emaArray) {
       const statusText = document.getElementById('status-m15');
       const banner = document.getElementById('m15-master-banner');
+      const panel = document.getElementById('panel-entry');
+      const headline = document.getElementById('entry-headline');
+      const desc = document.getElementById('entry-desc');
+
       const len = candles.length;
       const cPrev = candles[len - 2];
       const cCurr = candles[len - 1];
@@ -322,16 +363,25 @@
       document.getElementById('ema-m15').innerText = `EMA: ${emaSekarang.toFixed(2)}`;
       const isInsideBar = (cCurr.high <= cPrev.high && cCurr.low >= cPrev.low);
 
-      // Catat apakah candle M15 terakhir menembus ekor atas atau ekor bawah M15 sebelumnya
-      if (cCurr.close > cPrev.high) {
-        lastM15Break = 'UP';
-      } else if (cCurr.close < cPrev.low) {
-        lastM15Break = 'DOWN';
-      } else {
-        lastM15Break = 'NONE';
+      if (cCurr.close > cPrev.high) lastM15Break = 'UP';
+      else if (cCurr.close < cPrev.low) lastM15Break = 'DOWN';
+      else lastM15Break = 'NONE';
+
+      if (isMarketSideways) {
+        masterBiasM15 = 'SIDEWAYS_LOCK';
+        banner.className = 'trend-banner trend-stop';
+        banner.innerText = '⛔ M15 DIKUNCI (HTF SIDEWAYS)';
+        
+        if (!panel.classList.contains('active-buy') && !panel.classList.contains('active-sell')) {
+          panel.className = 'entry-box locked-sideways';
+          headline.style.color = '#ffd740';
+          headline.innerText = '⛔ FILTER ANTI-SIDEWAYS AKTIF (M30 / H1 / H4 MENDATAR)';
+          desc.innerText = 'Alarm breakout M5 & M1 ditahan sementara agar tidak terkena fakeout di pasar sideways.';
+        }
+        statusText.innerText = `M15 Ditahan: Menunggu M30/H1/H4 keluar dari area sideways...`;
+        return;
       }
 
-      // Jika M15 baru saja break ekor berlawanan dari EMA, ikuti momentum break M15 terbaru
       if (lastM15Break === 'DOWN' && cCurr.close < cCurr.open) {
         masterBiasM15 = 'BEARISH';
         banner.className = 'trend-banner trend-bear';
@@ -379,7 +429,8 @@
         statusText.innerText = `M15 (${jamCandle}) close • Bias Aktif: ${masterBiasM15}`;
       }
     }
-    // 2. KONFIRMASI M5 + TANDA ENTRY OTOMATIS
+
+    // 2. KONFIRMASI M5
     function evaluasiPolaM5(candles, emaArray) {
       const statusText = document.getElementById('status-m5');
       const len = candles.length;
@@ -389,6 +440,11 @@
       const emaSebelumnya = emaArray[len - 2];
 
       document.getElementById('ema-m5').innerText = `EMA: ${emaSekarang.toFixed(2)}`;
+
+      if (isMarketSideways || masterBiasM15 === 'SIDEWAYS_LOCK') {
+        if (!stateTF.m5.timer) statusText.innerText = `M5 Dikunci: Pasar HTF (M30/H1/H4) sedang sideways...`;
+        return;
+      }
 
       if (stateTF.m5.siklus === cCurr.openTime) return;
       stateTF.m5.siklus = cCurr.openTime;
@@ -418,8 +474,7 @@
         statusText.innerText = `M5 (${jamM5}): Menunggu arah jelas dari M15...`;
       }
     }
-
-    // 3. TRIGGER ENTRY M1 + TANDA ENTRY PRESISI
+    // 3. TRIGGER ENTRY M1
     function evaluasiPolaM1(candles, emaArray) {
       const statusText = document.getElementById('status-m1');
       const len = candles.length;
@@ -430,6 +485,11 @@
       const emaSebelumnya = emaArray[len - 2];
 
       document.getElementById('ema-m1').innerText = `EMA: ${emaSekarang.toFixed(2)}`;
+
+      if (isMarketSideways || masterBiasM15 === 'SIDEWAYS_LOCK') {
+        if (!stateTF.m1.timer) statusText.innerText = `M1 Dikunci: Pasar HTF (M30/H1/H4) sedang sideways...`;
+        return;
+      }
 
       if (stateTF.m1.siklus === cCurr.openTime) return;
       stateTF.m1.siklus = cCurr.openTime;
@@ -468,16 +528,19 @@
       }
     }
 
-    // 4. ATURAN M30, H1, H4 + FILTER ANTI-TRAP (BLOKIR JIKA BENTROK DENGAN BREAK M15)
+    // 4. ATURAN M30, H1, H4 + DETEKSI SIDEWAYS & ANTI-TRAP
     function evaluasiTungguCandleClose(tf, candlesClosed, emaArray, candleBerjalan) {
+      deteksiSidewaysTF(tf, candlesClosed, emaArray);
+
       const statusText = document.getElementById(`status-${tf}`);
       const len = candlesClosed.length;
       const cPrev = candlesClosed[len - 2];
       const cJustClosed = candlesClosed[len - 1];
       const emaSekarang = emaArray[len - 1];
       const labelTF = tf.toUpperCase();
+      const labelSideways = statusSidewaysHTF[tf] ? ' [SIDEWAYS]' : ' [TREND]';
 
-      document.getElementById(`ema-${tf}`).innerText = `EMA: ${emaSekarang.toFixed(2)}`;
+      document.getElementById(`ema-${tf}`).innerText = `EMA: ${emaSekarang.toFixed(2)}${labelSideways}`;
       const jamBerjalan = new Date(candleBerjalan.openTime).toTimeString().slice(0, 5);
 
       if (stateTF[tf].siklus === null) {
@@ -488,7 +551,7 @@
 
       if (stateTF[tf].siklus === candleBerjalan.openTime) {
         if (!stateTF[tf].timer) {
-          statusText.innerText = `Pantau ${labelTF} (${jamBerjalan}) menunggu close...`;
+          statusText.innerText = `Pantau ${labelTF} (${jamBerjalan})${statusSidewaysHTF[tf] ? ' • Kondisi Sideways' : ' • Menunggu close...'}`;
         }
         return;
       }
@@ -496,15 +559,18 @@
       stateTF[tf].siklus = candleBerjalan.openTime;
       const jamClosed = new Date(cJustClosed.openTime).toTimeString().slice(0, 5);
 
+      if (statusSidewaysHTF[tf]) {
+        statusText.innerText = `${labelTF} (${jamClosed}) close • Sideways (Sinyal ditahan)`;
+        return;
+      }
+
       if (cJustClosed.close > cPrev.high) {
-        // Cek apakah M15 justru break bawah atau berbalik bearish (Bull Trap)
         if (lastM15Break === 'DOWN' || masterBiasM15 === 'BEARISH') {
           statusText.innerText = `⚠️ BULL TRAP ${labelTF} (${jamClosed})! Break atas ditolak M15 Bearish`;
         } else {
           nyalakanSinyalTF(tf, 'BUY', `BUY ${labelTF}! (${jamClosed}) Tembus atas [Valid M15]`);
         }
       } else if (cJustClosed.close < cPrev.low) {
-        // Cek apakah M15 justru break atas atau berbalik bullish (Bear Trap)
         if (lastM15Break === 'UP' || masterBiasM15 === 'BULLISH') {
           statusText.innerText = `⚠️ BEAR TRAP ${labelTF} (${jamClosed})! Break bawah ditolak M15 Bullish`;
         } else {
@@ -540,12 +606,14 @@
     }
 
     async function jalankanSemuaScanner() {
+      await Promise.all([
+        ambilDataTF('4h', evaluasiPolaH4),
+        ambilDataTF('1h', evaluasiPolaH1),
+        ambilDataTF('30m', evaluasiPolaM30)
+      ]);
       await ambilDataTF('15m', evaluasiPolaM15);
       ambilDataTF('5m', evaluasiPolaM5);
       ambilDataTF('1m', evaluasiPolaM1);
-      ambilDataTF('30m', evaluasiPolaM30);
-      ambilDataTF('1h', evaluasiPolaH1);
-      ambilDataTF('4h', evaluasiPolaH4);
     }
 
     jalankanSemuaScanner();
